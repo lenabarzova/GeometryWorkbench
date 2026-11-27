@@ -2,6 +2,7 @@
 #include "mainwindow.h"
 #include "orientationwidget.h"
 #include "intersectionwidget.h"
+#include "hullwidget.h"
 
 #include <QWidget>
 #include <QVBoxLayout>
@@ -239,6 +240,133 @@ MainWindow::MainWindow(QWidget* parent)
         intersectionResult,
         &QLabel::setText
         );
+
+
+
+    // Task 5: Convex hull
+
+    auto* hullPage = new QWidget(tabs);
+
+    auto* hullLayout =
+        new QVBoxLayout(hullPage);
+
+    auto* hullTitle = new QLabel(
+        "Задача 5. Выпуклая оболочка",
+        hullPage
+        );
+
+    hullTitle->setStyleSheet(
+        "font-size: 20px; font-weight: bold;"
+        );
+
+    auto* hullInstruction = new QLabel(
+        "Левый клик — добавить точку. "
+        "Перетаскивайте точки мышью. "
+        "Правый клик — удалить точку.",
+        hullPage
+        );
+
+    hullInstruction->setWordWrap(true);
+
+    auto* hullCanvas =
+        new HullWidget(hullPage);
+
+    auto* hullResult = new QLabel(
+        "Добавьте точки мышью",
+        hullPage
+        );
+
+    hullResult->setStyleSheet(
+        "font-size: 16px; font-weight: bold;"
+        );
+
+    auto* hullControls =
+        new QHBoxLayout();
+
+    auto* hullOnline = new QCheckBox(
+        "Онлайн-пересчёт",
+        hullPage
+        );
+
+    hullOnline->setChecked(true);
+
+    auto* hullCalculate = new QPushButton(
+        "Построить",
+        hullPage
+        );
+
+    auto* hullReset = new QPushButton(
+        "Сбросить",
+        hullPage
+        );
+
+    hullControls->addWidget(
+        hullOnline
+        );
+
+    hullControls->addStretch();
+
+    hullControls->addWidget(
+        hullCalculate
+        );
+
+    hullControls->addWidget(
+        hullReset
+        );
+
+    hullLayout->addWidget(
+        hullTitle
+        );
+
+    hullLayout->addWidget(
+        hullInstruction
+        );
+
+    hullLayout->addWidget(
+        hullCanvas, 1
+        );
+
+    hullLayout->addWidget(
+        hullResult
+        );
+
+    hullLayout->addLayout(
+        hullControls
+        );
+
+    tabs->addTab(
+        hullPage,
+        "5. Выпуклая оболочка"
+        );
+
+    connect(
+        hullOnline,
+        &QCheckBox::toggled,
+        hullCanvas,
+        &HullWidget::setOnline
+        );
+
+    connect(
+        hullCalculate,
+        &QPushButton::clicked,
+        hullCanvas,
+        &HullWidget::calculate
+        );
+
+    connect(
+        hullReset,
+        &QPushButton::clicked,
+        hullCanvas,
+        &HullWidget::reset
+        );
+
+    connect(
+        hullCanvas,
+        &HullWidget::resultChanged,
+        hullResult,
+        &QLabel::setText
+        );
+
 
 
 }

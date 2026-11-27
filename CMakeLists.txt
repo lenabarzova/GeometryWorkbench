@@ -93,3 +93,32 @@ add_test(
     NAME geometry.intersection
     COMMAND test_intersection
 )
+
+# Task 5: Convex hull
+
+target_sources(geometry PRIVATE
+    src/lib/geometry/hull.h
+    src/lib/geometry/hull.cpp
+)
+
+target_sources(GeometryWorkbench PRIVATE
+    src/apps/GeometryWorkbench/hullwidget.h
+    src/apps/GeometryWorkbench/hullwidget.cpp
+)
+
+add_executable(test_hull
+    tests/geometry/test_hull.cpp
+)
+
+set_target_properties(test_hull
+    PROPERTIES AUTOMOC OFF
+)
+
+target_link_libraries(test_hull
+    PRIVATE geometry
+)
+
+add_test(
+    NAME geometry.hull
+    COMMAND test_hull
+)
