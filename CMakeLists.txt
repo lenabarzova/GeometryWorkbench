@@ -64,3 +64,32 @@ add_test(
     NAME geometry.predicates
     COMMAND test_predicates
 )
+
+# Task 2: Segment intersection
+
+target_sources(geometry PRIVATE
+    src/lib/geometry/intersection.h
+    src/lib/geometry/intersection.cpp
+)
+
+target_sources(GeometryWorkbench PRIVATE
+    src/apps/GeometryWorkbench/intersectionwidget.h
+    src/apps/GeometryWorkbench/intersectionwidget.cpp
+)
+
+add_executable(test_intersection
+    tests/geometry/test_intersection.cpp
+)
+
+set_target_properties(test_intersection
+    PROPERTIES AUTOMOC OFF
+)
+
+target_link_libraries(test_intersection
+    PRIVATE geometry
+)
+
+add_test(
+    NAME geometry.intersection
+    COMMAND test_intersection
+)
