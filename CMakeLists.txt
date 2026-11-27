@@ -1,0 +1,66 @@
+
+cmake_minimum_required(VERSION 3.21)
+
+project(GeometryWorkbench LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+# Математическая библиотека без Qt
+add_library(geometry STATIC
+    src/lib/geometry/point.h
+    src/lib/geometry/predicates.h
+    src/lib/geometry/predicates.cpp
+)
+
+set_target_properties(geometry PROPERTIES AUTOMOC OFF)
+
+target_include_directories(geometry PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/lib
+)
+
+# Библиотека преобразования координат
+add_library(geometry_qt STATIC
+    src/lib/geometry_qt/point_adapter.h
+    src/lib/geometry_qt/point_adapter.cpp
+)
+
+target_link_libraries(geometry_qt PUBLIC
+    geometry
+    Qt6::Core
+)
+
+# Графическое приложение
+add_executable(GeometryWorkbench
+    src/apps/GeometryWorkbench/main.cpp
+    src/apps/GeometryWorkbench/mainwindow.h
+    src/apps/GeometryWorkbench/mainwindow.cpp
+    src/apps/GeometryWorkbench/orientationwidget.h
+    src/apps/GeometryWorkbench/orientationwidget.cpp
+)
+
+target_link_libraries(GeometryWorkbench PRIVATE
+    geometry
+    geometry_qt
+    Qt6::Widgets
+)
+
+# Автоматические тесты
+enable_testing()
+
+add_executable(test_predicates
+    tests/geometry/test_predicates.cpp
+)
+
+set_target_properties(test_predicates PROPERTIES AUTOMOC OFF)
+
+target_link_libraries(test_predicates PRIVATE geometry)
+
+add_test(
+    NAME geometry.predicates
+    COMMAND test_predicates
+)
