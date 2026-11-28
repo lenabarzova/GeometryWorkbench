@@ -7,9 +7,7 @@
 #include <QLineF>
 #include <QColor>
 
-IntersectionWidget::IntersectionWidget(
-    QWidget* parent
-    )
+IntersectionWidget::IntersectionWidget(QWidget* parent)
     : QWidget(parent)
 {
     setMinimumSize(600, 450);
@@ -19,9 +17,6 @@ IntersectionWidget::IntersectionWidget(
 void IntersectionWidget::calculate()
 {
     if (points.size() != 4) {
-        emit resultChanged(
-            "Необходимо поставить четыре точки"
-            );
         return;
     }
 
@@ -30,9 +25,7 @@ void IntersectionWidget::calculate()
     auto c = geometry_qt::toGeometry(points[2]);
     auto d = geometry_qt::toGeometry(points[3]);
 
-    result = geometry::intersectSegments(
-        a, b, c, d
-        );
+    result = geometry::intersectSegments(a, b, c, d);
 
     hasResult = true;
 
@@ -45,23 +38,20 @@ void IntersectionWidget::calculate()
     }
     else if (result.type == Type::Point) {
         emit resultChanged(
-            QString("Точка пересечения: (%1; %2)")
-                .arg(result.first.x, 0, 'f', 2)
-                .arg(result.first.y, 0, 'f', 2)
+            "Точка пересечения"
             );
     }
     else {
         emit resultChanged(
-            "Отрезки накладываются друг на друга"
+            "Отрезки накладываются"
             );
     }
 
     update();
 }
 
-void IntersectionWidget::setOnline(
-    bool enabled
-    ) {
+void IntersectionWidget::setOnline(bool enabled)
+{
     online = enabled;
 
     if (online && points.size() == 4) {
@@ -76,9 +66,7 @@ void IntersectionWidget::reset()
     draggedPoint = -1;
     hasResult = false;
 
-    emit resultChanged(
-        "Поставьте точки A, B, C и D"
-        );
+    emit resultChanged("");
 
     update();
 }
@@ -87,8 +75,7 @@ int IntersectionWidget::findPoint(
     const QPointF& position
     ) const {
     for (int i = 0; i < points.size(); ++i) {
-        if (QLineF(points[i], position).length()
-            < 12) {
+        if (QLineF(points[i], position).length() < 12) {
             return i;
         }
     }
@@ -99,6 +86,11 @@ int IntersectionWidget::findPoint(
 void IntersectionWidget::mousePressEvent(
     QMouseEvent* event
     ) {
+    if (event->button() == Qt::RightButton) {
+        reset();
+        return;
+    }
+
     if (event->button() != Qt::LeftButton) {
         return;
     }
@@ -112,32 +104,11 @@ void IntersectionWidget::mousePressEvent(
     }
 
     if (points.size() < 4) {
+
         points.append(position);
 
-        if (points.size() == 1) {
-            emit resultChanged(
-                "Поставьте точку B"
-                );
-        }
-        else if (points.size() == 2) {
-            emit resultChanged(
-                "Поставьте точку C"
-                );
-        }
-        else if (points.size() == 3) {
-            emit resultChanged(
-                "Поставьте точку D"
-                );
-        }
-        else {
-            if (online) {
-                calculate();
-            }
-            else {
-                emit resultChanged(
-                    "Нажмите Рассчитать"
-                    );
-            }
+        if (points.size() == 4 && online) {
+            calculate();
         }
 
         update();
@@ -151,17 +122,21 @@ void IntersectionWidget::mouseMoveEvent(
         return;
     }
 
+    if (!(event->buttons() & Qt::LeftButton)) {
+        draggedPoint = -1;
+        return;
+    }
+
     points[draggedPoint] = event->position();
 
-    if (online && points.size() == 4) {
-        calculate();
-    }
-    else if (points.size() == 4) {
-        hasResult = false;
-
-        emit resultChanged(
-            "Точки изменены. Нажмите Рассчитать"
-            );
+    if (points.size() == 4) {
+        if (online) {
+            calculate();
+        }
+        else {
+            hasResult = false;
+            emit resultChanged("");
+        }
     }
 
     update();
@@ -191,7 +166,6 @@ void IntersectionWidget::paintEvent(
         QColor("#ffffff")
         );
 
-    // Координатная сетка
     painter.setPen(
         QPen(QColor("#e5e7eb"), 1)
         );
@@ -204,8 +178,8 @@ void IntersectionWidget::paintEvent(
         painter.drawLine(0, y, width(), y);
     }
 
-    // Первый отрезок AB
     if (points.size() >= 2) {
+
         painter.setPen(
             QPen(QColor("#2563eb"), 3)
             );
@@ -216,8 +190,8 @@ void IntersectionWidget::paintEvent(
             );
     }
 
-    // Второй отрезок CD
     if (points.size() == 4) {
+
         painter.setPen(
             QPen(QColor("#d97706"), 3)
             );
@@ -228,36 +202,28 @@ void IntersectionWidget::paintEvent(
             );
     }
 
-    // Результат пересечения
-    if (hasResult) {
-        using Type = geometry::IntersectionType;
+    if (
+        hasResult &&
+        result.type == geometry::IntersectionType::Overlap
+        ) {
 
-        if (result.type == Type::Overlap) {
-            QPointF p = geometry_qt::toQt(
-                result.first
-                );
+        QPointF p = geometry_qt::toQt(result.first);
+        QPointF q = geometry_qt::toQt(result.second);
 
-            QPointF q = geometry_qt::toQt(
-                result.second
-                );
+        painter.setPen(
+            QPen(
+                QColor("#16a34a"),
+                7,
+                Qt::SolidLine,
+                Qt::RoundCap
+                )
+            );
 
-            painter.setPen(
-                QPen(
-                    QColor("#16a34a"),
-                    7,
-                    Qt::SolidLine,
-                    Qt::RoundCap
-                    )
-                );
-
-            painter.drawLine(p, q);
-        }
+        painter.drawLine(p, q);
     }
 
-    // Точки A, B, C и D
-    const QString labels = "ABCD";
-
     for (int i = 0; i < points.size(); ++i) {
+
         QColor color = i < 2
                            ? QColor("#2563eb")
                            : QColor("#d97706");
@@ -269,21 +235,12 @@ void IntersectionWidget::paintEvent(
             points[i],
             7, 7
             );
-
-        painter.setPen(
-            QColor("#111827")
-            );
-
-        painter.drawText(
-            points[i] + QPointF(10, -10),
-            QString(labels[i])
-            );
     }
 
-    // Зелёная точка пересечения
-    if (hasResult &&
-        result.type ==
-            geometry::IntersectionType::Point) {
+    if (
+        hasResult &&
+        result.type == geometry::IntersectionType::Point
+        ) {
 
         QPointF p = geometry_qt::toQt(
             result.first
@@ -298,14 +255,5 @@ void IntersectionWidget::paintEvent(
             );
 
         painter.drawEllipse(p, 8, 8);
-
-        painter.setPen(
-            QColor("#16a34a")
-            );
-
-        painter.drawText(
-            p + QPointF(12, -12),
-            "P"
-            );
     }
 }

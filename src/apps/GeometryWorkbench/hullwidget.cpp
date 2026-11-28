@@ -19,9 +19,6 @@ HullWidget::HullWidget(QWidget* parent)
 
 void HullWidget::calculate()
 {
-    // Переводим координаты Qt
-    // в математические координаты
-
     std::vector<geometry::Point> input;
 
     input.reserve(points.size());
@@ -32,37 +29,9 @@ void HullWidget::calculate()
             );
     }
 
-    // Вызываем математический алгоритм
-
     hull = geometry::convexHull(input);
 
     hasResult = true;
-
-    if (hull.empty()) {
-        emit resultChanged(
-            "Добавьте точки мышью"
-            );
-    }
-    else if (hull.size() == 1) {
-        emit resultChanged(
-            "Оболочка состоит из одной точки"
-            );
-    }
-    else if (hull.size() == 2) {
-        emit resultChanged(
-            "Оболочка представляет собой отрезок"
-            );
-    }
-    else {
-        emit resultChanged(
-            QString(
-                "Всего точек: %1 | "
-                "Вершин оболочки: %2"
-                )
-                .arg(points.size())
-                .arg(static_cast<int>(hull.size()))
-            );
-    }
 
     update();
 }
@@ -84,27 +53,14 @@ void HullWidget::reset()
     draggedPoint = -1;
     hasResult = false;
 
-    emit resultChanged(
-        "Добавьте точки мышью"
-        );
-
     update();
 }
 
 int HullWidget::findPoint(
     const QPointF& position
     ) const {
-    for (
-        int i = 0;
-        i < points.size();
-        ++i
-        ) {
-        if (
-            QLineF(
-                points[i],
-                position
-                ).length() < 12
-            ) {
+    for (int i = 0; i < points.size(); ++i) {
+        if (QLineF(points[i], position).length() < 12) {
             return i;
         }
     }
@@ -121,13 +77,6 @@ void HullWidget::pointsChanged()
         hasResult = false;
         hull.clear();
 
-        emit resultChanged(
-            QString(
-                "Всего точек: %1. "
-                "Нажмите Построить"
-                ).arg(points.size())
-            );
-
         update();
     }
 }
@@ -135,30 +84,16 @@ void HullWidget::pointsChanged()
 void HullWidget::mousePressEvent(
     QMouseEvent* event
     ) {
-    QPointF position = event->position();
-
-    // Правая кнопка удаляет точку
-
     if (event->button() == Qt::RightButton) {
-
-        int index = findPoint(position);
-
-        if (index != -1) {
-            points.removeAt(index);
-            draggedPoint = -1;
-
-            pointsChanged();
-        }
-
+        reset();
         return;
     }
-
-    // Левая кнопка добавляет
-    // или перетаскивает точку
 
     if (event->button() != Qt::LeftButton) {
         return;
     }
+
+    QPointF position = event->position();
 
     draggedPoint = findPoint(position);
 
@@ -212,27 +147,17 @@ void HullWidget::paintEvent(
         QColor("#ffffff")
         );
 
-    // 1. Координатная сетка
-
     painter.setPen(
         QPen(QColor("#e5e7eb"), 1)
         );
 
     for (int x = 0; x < width(); x += 25) {
-        painter.drawLine(
-            x, 0,
-            x, height()
-            );
+        painter.drawLine(x, 0, x, height());
     }
 
     for (int y = 0; y < height(); y += 25) {
-        painter.drawLine(
-            0, y,
-            width(), y
-            );
+        painter.drawLine(0, y, width(), y);
     }
-
-    // 2. Рисуем выпуклую оболочку
 
     if (hasResult && !hull.empty()) {
 
@@ -261,11 +186,8 @@ void HullWidget::paintEvent(
                 polygon[0],
                 polygon[1]
                 );
-
         }
     }
-
-    // 3. Рисуем все исходные точки
 
     for (const QPointF& p : points) {
 
@@ -280,8 +202,6 @@ void HullWidget::paintEvent(
             5, 5
             );
     }
-
-    // 4. Выделяем вершины оболочки
 
     if (hasResult) {
 

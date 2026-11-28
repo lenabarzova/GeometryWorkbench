@@ -12,9 +12,7 @@
 
 #include <cmath>
 
-OrientationWidget::OrientationWidget(
-    QWidget* parent
-    )
+OrientationWidget::OrientationWidget(QWidget* parent)
     : QWidget(parent)
 {
     setMinimumSize(600, 450);
@@ -24,21 +22,11 @@ OrientationWidget::OrientationWidget(
 void OrientationWidget::calculate()
 {
     if (points.size() != 3) {
-        emit resultChanged(
-            "Необходимо поставить три точки"
-            );
         return;
     }
 
-    if (QLineF(points[0], points[1]).length()
-        < 1e-9) {
-
+    if (QLineF(points[0], points[1]).length() < 1e-9) {
         hasResult = false;
-
-        emit resultChanged(
-            "Точки A и B совпадают"
-            );
-
         update();
         return;
     }
@@ -50,22 +38,6 @@ void OrientationWidget::calculate()
     result = geometry::orientation(a, b, p);
 
     hasResult = true;
-
-    if (result == 1) {
-        emit resultChanged(
-            "Ответ: +1 — точка слева"
-            );
-    }
-    else if (result == -1) {
-        emit resultChanged(
-            "Ответ: -1 — точка справа"
-            );
-    }
-    else {
-        emit resultChanged(
-            "Ответ: 0 — точка на прямой"
-            );
-    }
 
     update();
 }
@@ -87,10 +59,6 @@ void OrientationWidget::reset()
     result = 0;
     hasResult = false;
 
-    emit resultChanged(
-        "Поставьте точки A, B и P"
-        );
-
     update();
 }
 
@@ -109,6 +77,11 @@ int OrientationWidget::findPoint(
 void OrientationWidget::mousePressEvent(
     QMouseEvent* event
     ) {
+    if (event->button() == Qt::RightButton) {
+        reset();
+        return;
+    }
+
     if (event->button() != Qt::LeftButton) {
         return;
     }
@@ -124,17 +97,7 @@ void OrientationWidget::mousePressEvent(
     if (points.size() < 3) {
         points.append(position);
 
-        if (points.size() == 1) {
-            emit resultChanged(
-                "Теперь поставьте точку B"
-                );
-        }
-        else if (points.size() == 2) {
-            emit resultChanged(
-                "Теперь поставьте точку P"
-                );
-        }
-        else {
+        if (points.size() == 3) {
             calculate();
         }
 
@@ -149,19 +112,20 @@ void OrientationWidget::mouseMoveEvent(
         return;
     }
 
+    if (!(event->buttons() & Qt::LeftButton)) {
+        draggedPoint = -1;
+        return;
+    }
+
     points[draggedPoint] = event->position();
 
-    if (online) {
-        if (points.size() == 3) {
+    if (points.size() == 3) {
+        if (online) {
             calculate();
         }
-    }
-    else if (points.size() == 3) {
-        hasResult = false;
-
-        emit resultChanged(
-            "Точки изменены. Нажмите Рассчитать"
-            );
+        else {
+            hasResult = false;
+        }
     }
 
     update();
@@ -191,26 +155,18 @@ void OrientationWidget::paintEvent(
         QColor("#ffffff")
         );
 
-    // Рисуем координатную сетку
     painter.setPen(
         QPen(QColor("#e5e7eb"), 1)
         );
 
     for (int x = 0; x < width(); x += 25) {
-        painter.drawLine(
-            x, 0,
-            x, height()
-            );
+        painter.drawLine(x, 0, x, height());
     }
 
     for (int y = 0; y < height(); y += 25) {
-        painter.drawLine(
-            0, y,
-            width(), y
-            );
+        painter.drawLine(0, y, width(), y);
     }
 
-    // Рисуем прямую и направленный отрезок AB
     if (points.size() >= 2) {
         QPointF a = points[0];
         QPointF b = points[1];
@@ -228,9 +184,8 @@ void OrientationWidget::paintEvent(
                 direction.y() / length
                 );
 
-            double extension = std::hypot(
-                                   width(), height()
-                                   ) * 2;
+            double extension =
+                std::hypot(width(), height()) * 2;
 
             painter.setPen(
                 QPen(
@@ -270,10 +225,8 @@ void OrientationWidget::paintEvent(
         }
     }
 
-    // Рисуем точки A, B и P
-    const QString labels = "ABP";
-
     for (int i = 0; i < points.size(); ++i) {
+
         QColor color("#2563eb");
 
         if (i == 2 && hasResult) {
@@ -294,15 +247,6 @@ void OrientationWidget::paintEvent(
         painter.drawEllipse(
             points[i],
             7, 7
-            );
-
-        painter.setPen(
-            QColor("#111827")
-            );
-
-        painter.drawText(
-            points[i] + QPointF(10, -10),
-            QString(labels[i])
             );
     }
 }

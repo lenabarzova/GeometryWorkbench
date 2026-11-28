@@ -65,7 +65,7 @@ add_test(
     COMMAND test_predicates
 )
 
-# Task 2: Segment intersection
+# Task 2 Segment intersection
 
 target_sources(geometry PRIVATE
     src/lib/geometry/intersection.h
@@ -94,7 +94,7 @@ add_test(
     COMMAND test_intersection
 )
 
-# Task 5: Convex hull
+# Task 5 Convex hull
 
 target_sources(geometry PRIVATE
     src/lib/geometry/hull.h
